@@ -1,0 +1,35 @@
+# Ukázka integrace do stávající konfigurace reledeska
+
+external_components:
+  - source: github://filipek92/esphome@thingsboard
+    components: [ thingsboard ]
+    refresh: 30s
+  - source: github://filipek92/esphome-time-schedule
+    components: [ time_schedule ]
+
+binary_sensor:
+  - platform: time_schedule
+    name: "Kalendář TB"
+    id: tb_kalendar
+    time_id: ha_time          # nebo sntp_time
+    default_state: false      # stav mimo všechny intervaly
+    update_interval: 10s
+    # Volitelně rovnou ovládat relé:
+    on_state:
+      then:
+        - switch.control:
+            id: rele1
+            state: !lambda "return x;"
+
+thingsboard:
+  server: "iot.filiprichter.cz"
+  token: "..."
+  on_attribute:
+    then:
+      - lambda: |-
+          if (key == "schedule") {
+            id(tb_kalendar).set_schedule(value);
+          }
+      - logger.log:
+          format: "Atribut %s = %s"
+          args: [key.c_str(), value.c_str()]
